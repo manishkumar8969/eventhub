@@ -1,6 +1,9 @@
 const Event = require('../models/Event');
+const Booking = require('../models/Booking');
+const BOOKING_STATUS = require('../constants/bookingStatus');
 const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
+const { runInTransaction } = require('../utils/transaction');
 
 const createEvent = async (payload) => {
   const existing = await Event.findOne({ eventCode: payload.eventCode });
@@ -65,43 +68,65 @@ const searchEvents = async (filters) => {
 };
 
 const updateEvent = async (eventId, updates) => {
-  const event = await Event.findOne({ _id: eventId, isDeleted: false });
-  if (!event) {
-    throw new AppError('Event not found', 404);
-  }
-
-  if (updates.eventCode && updates.eventCode !== event.eventCode) {
-    const duplicate = await Event.findOne({
-      eventCode: updates.eventCode,
-      _id: { $ne: eventId },
-    });
-    if (duplicate) {
-      throw new AppError('Event code already exists', 409);
+  return runInTransaction(async (session) => {
+    const event = await Event.findOne({ _id: eventId, isDeleted: false }).session(session);
+    if (!event) {
+      throw new AppError('Event not found', 404);
     }
-  }
 
-  Object.assign(event, updates);
-
-  try {
-    await event.save();
-    return event;
-  } catch (err) {
-    if (err.code === 11000) {
-      throw new AppError('Event code already exists', 409);
+    if (updates.dateTime !== undefined && updates.dateTime.getTime() !== event.dateTime.getTime()) {
+      const hasConfirmedBookings = await Booking.exists({
+        eventId,
+        status: BOOKING_STATUS.CONFIRMED,
+      }).session(session);
+      if (hasConfirmedBookings) {
+        throw new AppError('Cannot reschedule an event with active confirmed bookings', 409);
+      }
     }
-    throw err;
-  }
+
+    if (updates.eventCode && updates.eventCode !== event.eventCode) {
+      const duplicate = await Event.findOne({
+        eventCode: updates.eventCode,
+        _id: { $ne: eventId },
+      }).session(session);
+      if (duplicate) {
+        throw new AppError('Event code already exists', 409);
+      }
+    }
+
+    Object.assign(event, updates);
+
+    try {
+      await event.save({ session });
+      return event;
+    } catch (err) {
+      if (err.code === 11000) {
+        throw new AppError('Event code already exists', 409);
+      }
+      throw err;
+    }
+  });
 };
 
 const deleteEvent = async (eventId) => {
-  const event = await Event.findOne({ _id: eventId, isDeleted: false });
-  if (!event) {
-    throw new AppError('Event not found', 404);
-  }
+  return runInTransaction(async (session) => {
+    const event = await Event.findOne({ _id: eventId, isDeleted: false }).session(session);
+    if (!event) {
+      throw new AppError('Event not found', 404);
+    }
 
-  event.isDeleted = true;
-  await event.save();
-  return event;
+    const hasConfirmedBookings = await Booking.exists({
+      eventId,
+      status: BOOKING_STATUS.CONFIRMED,
+    }).session(session);
+    if (hasConfirmedBookings) {
+      throw new AppError('Cannot delete an event with active confirmed bookings', 409);
+    }
+
+    event.isDeleted = true;
+    await event.save({ session });
+    return event;
+  });
 };
 
 module.exports = {
