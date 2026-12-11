@@ -5,6 +5,7 @@ const config = require('./config/env');
 const healthRoutes = require('./routes/healthRoutes');
 const createAuthRouter = require('./routes/authRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const bookingRoutes = require('./routes/bookingRoutes');
 const errorHandler = require('./middleware/errorHandler');
 const AppError = require('./utils/AppError');
 
@@ -35,6 +36,7 @@ const createApp = (options = {}) => {
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', createAuthRouter({ authRateLimitMax: options.authRateLimitMax }));
   app.use('/api/events', eventRoutes);
+  app.use('/api/bookings', bookingRoutes);
 
   app.use((req, res, next) => {
     next(new AppError('Route not found', 404));
