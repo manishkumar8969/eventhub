@@ -1,0 +1,157 @@
+﻿
+> eventhub-backend@1.0.0 test:coverage
+> jest --runInBand --coverage
+
+node.exe : PASS tests/integration/bookingHistoryAndCancel.test.js (7.148 s)
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/inte...st.js (7.148 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Booking History & Cancellation API
+    GET /api/bookings/me
+      ΓêÜ requires authentication and returns only the caller bookings sorted newest first with populated event (531 
+ms)
+    POST /api/bookings/:id/cancel
+      ΓêÜ executes complete lifecycle: create 100 seats @ 49900 -> book 3 -> cancel -> repeat cancel 409 -> add 20 -> 
+120 (510 ms)
+      ΓêÜ rejects non-owner cancellation with 403 and past-event cancellation with 409 (597 ms)
+      ΓêÜ restores seats exactly once under concurrent cancellation requests and rolls back on failure (455 ms)
+
+PASS tests/integration/events.test.js
+  Events CRUD & Search API
+    POST /api/events
+      ΓêÜ requires authentication and admin role (364 ms)
+      ΓêÜ creates an event with normalized uppercase eventCode for admin (234 ms)
+      ΓêÜ rejects duplicate eventCode (case-insensitive) even if original event is soft-deleted (239 ms)
+    GET /api/events
+      ΓêÜ requires authentication and returns only upcoming non-deleted events sorted by dateTime (229 ms)
+    GET /api/events/search
+      ΓêÜ filters literally by name/venue with regex characters escaped, plus category, price, and date range (265 ms)
+      ΓêÜ rejects unknown or invalid filters with 400 (211 ms)
+    PUT /api/events/:id & DELETE /api/events/:id
+      ΓêÜ updates event details for admin, rejects duplicate code, blocks direct seat overwrite, and soft deletes (287 
+ms)
+
+PASS tests/integration/bookingAndSeats.test.js (5.429 s)
+  Booking, Seat Management & Event Conflict Guards
+    POST /api/events/:id/book
+      ΓêÜ books tickets atomically, stores price snapshot, and preserves snapshot after event price update (341 ms)
+      ΓêÜ rejects insufficient seats, sold-out events, past events, and deleted events without mutating seats (382 ms)
+      ΓêÜ rolls back seat decrement if booking creation fails inside transaction (216 ms)
+      ΓêÜ prevents overbooking under concurrent booking requests (770 ms)
+    POST /api/events/:id/add-seats
+      ΓêÜ adds seats for admin, blocks non-admin, and enforces total capacity cap (233 ms)
+    Event deletion and date reschedule conflict guards
+      ΓêÜ rejects deleting or rescheduling an event with active confirmed bookings, while allowing non-date updates 
+(233 ms)
+
+PASS tests/integration/auth.test.js
+  Authentication & Authorization API
+    POST /api/auth/register
+      ΓêÜ registers a user, hashes password, ignores injected role, and returns token (195 ms)
+      ΓêÜ rejects duplicate normalized email with 409 (98 ms)
+      ΓêÜ returns 400 with field errors for invalid registration input (8 ms)
+    POST /api/auth/login
+      ΓêÜ logs in with valid credentials and normalized email (199 ms)
+      ΓêÜ rejects wrong password with 401 (238 ms)
+      ΓêÜ rejects unknown email with 401 (114 ms)
+      ΓêÜ enforces login rate limiting with 429 after repeated requests (309 ms)
+    JWT authentication & admin authorization middleware
+      ΓêÜ rejects missing, malformed, and expired tokens with 401 (14 ms)
+      ΓêÜ rejects token if user was deleted from database (107 ms)
+      ΓêÜ blocks standard user from admin route with 403 and allows live admin user (111 ms)
+
+PASS tests/integration/health.test.js
+  Health Check & Core App Foundation
+    ΓêÜ GET /api/health returns 200 with expected status payload and security headers (6 ms)
+    ΓêÜ returns 404 JSON error for unknown routes (7 ms)
+
+PASS tests/unit/eventValidator.test.js
+  eventValidator
+    createEventSchema
+      ΓêÜ normalizes eventCode to uppercase and accepts valid integer paise and future date (2 ms)
+      ΓêÜ rejects non-integer ticketPrice, past dateTime, and unknown category (1 ms)
+    updateEventSchema
+      ΓêÜ rejects direct seatsAvailable overwrite and empty updates (1 ms)
+    searchEventsQuerySchema
+      ΓêÜ rejects unknown query params and reversed price or date ranges (1 ms)
+
+PASS tests/unit/bookingValidator.test.js
+  bookingValidator
+    bookTicketsSchema
+      ΓêÜ accepts positive whole integer ticket counts (1 ms)
+      ΓêÜ rejects zero, negative, fractional, and non-numeric ticket counts (1 ms)
+    addSeatsSchema
+      ΓêÜ accepts positive whole integer seat counts
+      ΓêÜ rejects zero, negative, and fractional seat counts (1 ms)
+
+PASS tests/unit/regex.test.js
+  escapeRegex
+    ΓêÜ escapes all regular expression metacharacters literally (1 ms)
+
+PASS tests/unit/appError.test.js
+  AppError
+    ΓêÜ sets message, statusCode, isOperational, and optional validation errors (1 ms)
+    ΓêÜ defaults statusCode to 500 and omits errors when not provided
+
+PASS tests/unit/authValidator.test.js
+  authValidator
+    registerSchema
+      ΓêÜ normalizes email and trims name for valid payloads
+      ΓêÜ strips injected role field instead of accepting it
+      ΓêÜ rejects short passwords and invalid emails
+    loginSchema
+      ΓêÜ normalizes email and requires non-empty password (1 ms)
+      ΓêÜ rejects missing password
+
+-----------------------|---------|----------|---------|---------|-------------------------------------
+File                   | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                   
+-----------------------|---------|----------|---------|---------|-------------------------------------
+All files              |   88.57 |    72.63 |   88.88 |   88.68 |                                     
+ src                   |   96.77 |       60 |     100 |   96.77 |                                     
+  app.js               |   96.77 |       60 |     100 |   96.77 | 28                                  
+ src/config            |      40 |    33.33 |      50 |      40 |                                     
+  db.js                |       0 |        0 |       0 |       0 | 1-16                                
+  env.js               |      80 |    41.66 |   66.66 |      80 | 7,13                                
+ src/constants         |     100 |      100 |     100 |     100 |                                     
+  bookingStatus.js     |     100 |      100 |     100 |     100 |                                     
+  eventCategories.js   |     100 |      100 |     100 |     100 |                                     
+  roles.js             |     100 |      100 |     100 |     100 |                                     
+ src/controllers       |   95.08 |      100 |     100 |   95.08 |                                     
+  authController.js    |     100 |      100 |     100 |     100 |                                     
+  bookingController.js |   95.45 |      100 |     100 |   95.45 | 38                                  
+  eventController.js   |   92.59 |      100 |     100 |   92.59 | 25,38                               
+ src/middleware        |   74.64 |    68.96 |   85.71 |   75.36 |                                     
+  auth.js              |   89.65 |    85.71 |     100 |   89.65 | 16,21,41                            
+  errorHandler.js      |   51.61 |    53.12 |      50 |   53.33 | 14-15,17-19,21-23,28-29,31-32,36-37 
+  validate.js          |     100 |      100 |     100 |     100 |                                     
+ src/models            |   89.65 |      100 |   66.66 |   89.65 |                                     
+  Booking.js           |     100 |      100 |     100 |     100 |                                     
+  Event.js             |     100 |      100 |     100 |     100 |                                     
+  User.js              |    62.5 |      100 |       0 |    62.5 | 37-39                               
+ src/routes            |     100 |       60 |     100 |     100 |                                     
+  authRoutes.js        |     100 |       60 |     100 |     100 | 8-11                                
+  bookingRoutes.js     |     100 |      100 |     100 |     100 |                                     
+  eventRoutes.js       |     100 |      100 |     100 |     100 |                                     
+  healthRoutes.js      |     100 |      100 |     100 |     100 |                                     
+ src/services          |   89.88 |    79.54 |     100 |   89.82 |                                     
+  authService.js       |      90 |       75 |     100 |   89.65 | 38-41                               
+  bookingService.js    |   89.39 |    80.55 |     100 |   89.39 | 43,70,74,125,138,161,175            
+  eventService.js      |   90.27 |    79.54 |     100 |   90.27 | 17-20,74,103-106                    
+ src/utils             |   96.77 |    71.42 |     100 |   96.66 |                                     
+  AppError.js          |     100 |      100 |     100 |     100 |                                     
+  jwt.js               |    90.9 |       50 |     100 |    90.9 | 6                                   
+  regex.js             |     100 |      100 |     100 |     100 |                                     
+  transaction.js       |     100 |      100 |     100 |     100 |                                     
+ src/validators        |   94.11 |      100 |   83.33 |   94.11 |                                     
+  authValidator.js     |     100 |      100 |     100 |     100 |                                     
+  bookingValidator.js  |     100 |      100 |     100 |     100 |                                     
+  eventValidator.js    |      92 |      100 |   83.33 |      92 | 75,108                              
+-----------------------|---------|----------|---------|---------|-------------------------------------
+Test Suites: 10 passed, 10 total
+Tests:       45 passed, 45 total
+Snapshots:   0 total
+Time:        23.72 s, estimated 30 s
+Ran all test suites.

@@ -16,7 +16,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 export default function App() {
   return (
     <AuthProvider>
-      <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+      <Toaster position="bottom-right" toastOptions={{ duration: 3000 }} />
       <Layout>
         <Routes>
           <Route path="/" element={<LandingPage />} />

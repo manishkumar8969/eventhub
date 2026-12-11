@@ -1,0 +1,11 @@
+{
+  "name": "eventhub-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "e2e": "node run-e2e.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.1"
+  }
+}

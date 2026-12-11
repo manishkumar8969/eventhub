@@ -1,0 +1,7 @@
+﻿
+> eventhub-e2e@1.0.0 e2e
+> node run-e2e.js
+
+E2E: Isolated MongoMemoryReplSet started.
+E2E: Backend (5000) and Frontend dist (5173) listening.
+E2E: Full browser booking, cancellation, and admin lifecycle PASSED!
